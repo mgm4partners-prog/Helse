@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../logic/event.dart';
 import '../../../logic/metrics/metric_bloc.dart';
-import '../../../services/swagger_generated_code/swagger.swagger.dart';
+import '../../../services/swagger/generated_code/swagger.swagger.dart';
 import '../common/text_input.dart';
 
 class MetricAdd extends StatelessWidget {
@@ -14,16 +14,11 @@ class MetricAdd extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      scrollable: true,
-      title: const Text("Add"),
-      content: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: BlocProvider(
-          create: (context) {
-            return MetricBloc(types: types);
-          },
-          child: BlocListener<MetricBloc, MetricState>(
+    return BlocProvider(
+        create: (context) {
+          return MetricBloc(types: types);
+        },
+        child: BlocListener<MetricBloc, MetricState>(
             listener: (context, state) {
               if (state.status == SubmissionStatus.failure) {
                 ScaffoldMessenger.of(context)
@@ -33,30 +28,37 @@ class MetricAdd extends StatelessWidget {
                   );
               }
             },
-            child: Form(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(30.0),
-                child: Column(
-                  children: [
-                    Text("Add manual metric", style: Theme.of(context).textTheme.bodyMedium),
-                    const SizedBox(height: 10),
-                    _TypeInput(types),
-                    const SizedBox(height: 10),
-                    _ValueInput(),
-                    const SizedBox(height: 10),
-                    _TagInput(),
-                    const SizedBox(height: 10),
-                    _DateInput(),
-                    const SizedBox(height: 10),
-                    _SubmitButton(callback),
-                  ],
+            child: AlertDialog(
+              scrollable: true,
+              title: const Text("Add"),
+              actions: [
+                SizedBox(width: 200, child: _SubmitButton(callback)),
+              ],
+              content: SizedBox(
+                width: 500,
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Form(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(30.0),
+                      child: Column(
+                        children: [
+                          Text("Add manual metric", style: Theme.of(context).textTheme.bodyMedium),
+                          const SizedBox(height: 10),
+                          _TypeInput(types),
+                          const SizedBox(height: 10),
+                          _ValueInput(),
+                          const SizedBox(height: 10),
+                          _TagInput(),
+                          const SizedBox(height: 10),
+                          _DateInput(),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
+            )));
   }
 }
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../main.dart';
-import '../../../services/swagger_generated_code/swagger.swagger.dart';
+import '../../../services/swagger/generated_code/swagger.swagger.dart';
 import 'metric_graph.dart';
 
 class MetricWidget extends StatefulWidget {
@@ -25,7 +25,6 @@ class _MetricWidgetState extends State<MetricWidget> {
     _metrics = null;
     _date = null;
     super.initState();
-    _getData(widget.type.id);
   }
 
   int _sort(Metric m1, Metric m2) {
@@ -48,7 +47,7 @@ class _MetricWidgetState extends State<MetricWidget> {
       return _metrics;
     }
 
-    // if the date has not changer, no call to the backend
+    // if the date has not changed, no call to the backend
     var date = _date;
     if (date != null && widget.date.start.compareTo(date.start) == 0 && widget.date.end.compareTo(date.end) == 0) return _metrics;
 
@@ -105,12 +104,7 @@ class _MetricWidgetState extends State<MetricWidget> {
                 );
               }
             }
-            return const Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                SizedBox(height: 5, child: LinearProgressIndicator()),
-              ],
-            );
+            return const Center(child: SizedBox(width: 50, height: 50, child: CircularProgressIndicator()));
           }),
     );
   }

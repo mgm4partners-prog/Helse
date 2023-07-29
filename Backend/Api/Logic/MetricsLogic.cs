@@ -32,7 +32,7 @@ public static class MetricsLogic
             Value = x.Value,
             Date = x.Date,
             Id = x.Id,
-            PersonId = user.PersonId,
+            Person = user.PersonId,
             Type = x.Type,
             Tag = x.Tag,
             User = x.UserId,
@@ -63,8 +63,6 @@ public static class MetricsLogic
 
         return TypedResults.NoContent();
     }
-
-    
 
     public async static Task<IResult> DeleteAsync(long id, AppDataConnection db, HttpContext context)
     {
