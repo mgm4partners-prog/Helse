@@ -9,19 +9,21 @@ env:
   IMAGE_NAME: ${{ github.repository }}
   
 jobs:
-  build:
+  build-android:
     runs-on: ubuntu-latest
-    
+    steps:
+      - name: Build docker
+        uses: ./.github/workflows/build-android.yml
+
+  build-docker:
+    runs-on: ubuntu-latest    
     permissions:
       contents: read
-      packages: write
-      
-    steps:
-    - uses: actions/checkout@v3
-
-    - name: Build and push Docker image
-      uses: docker/build-push-action@f2a1d5e99d037542a71f64918e516c093c6f3fc4
-      with:
-        push: false
-        tags: ci
-        labels: ci
+      packages: write      
+    steps:   
+      - name: Build docker
+        uses: ./.github/workflows/build-docker.yml
+        with:      
+          push: false
+          tags: ci
+          labels: ci
