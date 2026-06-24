@@ -4,8 +4,8 @@ import 'package:helse/helpers/translation.dart';
 import 'package:helse/l10n/app_localizations.dart';
 import 'package:helse/services/swagger/generated_code/helseapi.swagger.dart';
 import 'package:helse/ui/blocs/metrics/detail/metric_data_table.dart';
+import 'package:helse/ui/common/inputs/date_input.dart';
 import 'package:helse/ui/common/loader.dart';
-import 'package:helse/ui/common/layout/square_dialog.dart';
 import 'package:helse/ui/common/inputs/square_text_field.dart';
 import 'package:helse/ui/common/ui_constants.dart';
 
@@ -19,72 +19,96 @@ class MetricSearch extends StatefulWidget {
 }
 
 class _MetricSearchState extends State<MetricSearch> {
-  List<Metric> _metrics = [];
   final TextEditingController _value = TextEditingController();
   final TextEditingController _min = TextEditingController();
   final TextEditingController _max = TextEditingController();
   bool _working = false;
+  DateTime? _from;
+  DateTime? _to;
+  int _count = 0;
+  late SearchMetric _search;
+
+  @override
+  void initState() {
+    super.initState();
+    _search = SearchMetric(type: widget.type.id);
+  }
 
   @override
   Widget build(BuildContext context) {
     var locale = Translation.of(context);
     var theme = Theme.of(context).colorScheme;
-    return SquareDialog(
-      title: Text(locale.searchItem(widget.type.name)),
-      content: SizedBox(
-        height: 500,
-        width: 500,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.max,
+    return Scaffold(
+      appBar: AppBar(title: Text(locale.searchItem(widget.type.name))),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(UIConstants.formPad),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ..._getFilter(theme, locale),
-                IconButton(
-                  onPressed: (_working) ? null : _search,
-                  icon: Icon(Icons.search_sharp),
+                Wrap(
+                  spacing: UIConstants.formPad,
+                  runSpacing: UIConstants.formPad,
+                  children: [
+                    ..._getFilter(theme, locale),
+                    DateInput(locale.start, _from, (v) => _from = v),
+                    DateInput(locale.stop, _to, (v) => _to = v),
+                    IconButton(
+                      onPressed: (_working) ? null : _countEvents,
+                      icon: Icon(Icons.search_sharp),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: UIConstants.formPad),
+                if (_working) HelseLoader(),
+                MetricDataTable(
+                  count: _count,
+                  person: widget.person,
+                  type: widget.type,
+                  reset: _countEvents,
+                  callback: (page, count) async =>
+                      await Dependencies.services.metric.searchMetrics(
+                        widget.person,
+                        _search,
+                        page,
+                        count,
+                      ) ??
+                      [],
                 ),
               ],
             ),
-            SizedBox(height: UIConstants.formPad),
-            if (_working) HelseLoader(),
-            Expanded(
-              child: SingleChildScrollView(
-                child: MetricDataTable(
-                  locale: locale,
-                  metrics: _metrics,
-                  person: widget.person,
-                  type: widget.type,
-                  reset: _search,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _search() async {
+  Future<void> _countEvents() async {
     setState(() {
       _working = true;
+      _count = 0;
     });
     try {
       final max = _max.text.isEmpty ? null : int.parse(_max.text);
       final min = _min.text.isEmpty ? null : int.parse(_min.text);
       final text = (_value.text.isEmpty) ? null : _value.text;
-      var metrics = await Dependencies.services.metric.searchMetrics(
+      final search = SearchMetric(
+        type: widget.type.id,
+        value: text,
+        maxValue: max,
+        minValue: min,
+        from: _from,
+        to: _to,
+      );
+      var events = await Dependencies.services.metric.countMetrics(
         widget.person,
-        SearchMetric(
-          type: widget.type.id,
-          value: text,
-          maxValue: max,
-          minValue: min,
-        ),
+        search,
       );
       setState(() {
-        _metrics = metrics ?? [];
+        _count = events ?? 0;
+        _search = search;
       });
     } finally {
       setState(() {
@@ -96,19 +120,18 @@ class _MetricSearchState extends State<MetricSearch> {
   List<Widget> _getFilter(ColorScheme theme, AppLocalizations locale) {
     if (widget.type.type == MetricDataType.text) {
       return [
-        Expanded(
-          child: SquareTextField(
-            icon: Icons.add_sharp,
-            label: locale.value,
-            controller: _value,
-          ),
+        SquareTextField(
+          icon: Icons.add_sharp,
+          label: locale.value,
+          controller: _value,
         ),
       ];
     }
 
     if (widget.type.type == MetricDataType.number) {
       return [
-        Flexible(
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 200),
           child: SquareTextField(
             icon: Icons.arrow_downward_sharp,
             label: locale.min,
@@ -116,7 +139,8 @@ class _MetricSearchState extends State<MetricSearch> {
             type: TextInputType.number,
           ),
         ),
-        Flexible(
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 200),
           child: SquareTextField(
             icon: Icons.arrow_upward_sharp,
             label: locale.max,
